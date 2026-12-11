@@ -1,0 +1,43 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+python-dotenv==1.0.1
+
+# File processing
+pdfplumber==0.11.4
+python-docx==1.1.2
+
+# Data and ML
+pandas==2.2.2
+scikit-learn==1.5.1
+sentence-transformers==3.0.1
+
+# Reports
+reportlab==4.2.2
+
+# Optional LLM layer for code review
+anthropic>=0.34.0
+# Tested with Python 3.12 (3.11 also works). Avoid 3.14 for this project.
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+python-dotenv==1.0.1
+
+# File processing
+pdfplumber==0.11.4
+python-docx==1.1.2
+
+# Data and ML
+numpy
+pandas==2.2.2
+scikit-learn==1.5.1
+sentence-transformers==3.0.1
+
+# PDF reports
+reportlab==4.2.2
+
+# Optional AI layer for code review (only used if ANTHROPIC_API_KEY is set)
+anthropic>=0.34.0
+
+# Optional: MySQL instead of SQLite (see config.py)
+# pymysql

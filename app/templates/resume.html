@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Resume Analyzer - AI Review Suite{% endblock %}
+
+{% block content %}
+{% macro ring_card(title, ring_id, value_id, sub_id) %}
+<div class="col-md-4">
+  <div class="card stat-card h-100">
+    <div class="card-body text-center">
+      <div class="text-muted small mb-3">{{ title }}</div>
+      <div class="score-ring mx-auto" id="{{ ring_id }}">
+        <div class="score-ring-inner">
+          <span class="display-6 fw-bold" id="{{ value_id }}">0</span>
+          <span class="text-muted small">/ 100</span>
+        </div>
+      </div>
+      <div class="mt-3 small text-muted" id="{{ sub_id }}"></div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+<h3 class="mb-3"><i class="bi bi-file-earmark-person text-primary"></i> Resume Analyzer</h3>
+
+<!-- ================= Input ================= -->
+<div class="card stat-card mb-4">
+  <div class="card-body">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <label class="form-label fw-semibold">1. Your resume</label>
+        <label class="drop-zone" id="dropZone" for="resumeFile">
+          <i class="bi bi-cloud-arrow-up display-5 text-primary"></i>
+          <div class="fw-semibold mt-2">Click to choose or drag a file here</div>
+          <div class="small text-muted mt-1" id="fileName">PDF or DOCX, up to 5 MB</div>
+        </label>
+        <input type="file" id="resumeFile" accept=".pdf,.docx" class="d-none">
+      </div>
+
+      <div class="col-lg-7">
+        <label class="form-label fw-semibold">2. Job description</label>
+        <ul class="nav nav-pills mb-2">
+          <li class="nav-item">
+            <button class="nav-link active py-1" id="jdTextTab" data-bs-toggle="pill"
+                    data-bs-target="#jdTextPane" type="button">Paste text</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link py-1" id="jdFileTab" data-bs-toggle="pill"
+                    data-bs-target="#jdFilePane" type="button">Upload file</button>
+          </li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="jdTextPane">
+            <textarea id="jdText" class="form-control" rows="8"
+                      placeholder="Paste the full job description here..."></textarea>
+          </div>
+          <div class="tab-pane fade" id="jdFilePane">
+            <input type="file" id="jdFile" class="form-control" accept=".txt,.pdf,.docx">
+            <div class="form-text">TXT, PDF or DOCX, up to 5 MB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end flex-wrap mt-4">
+      <button class="btn btn-outline-secondary" id="sampleBtn" type="button">
+        <i class="bi bi-file-earmark-text"></i> Load sample job description
+      </button>
+      <button class="btn btn-outline-secondary" id="clearBtn" type="button">
+        <i class="bi bi-eraser"></i> Clear
+      </button>
+      <button class="btn btn-primary" id="analyzeBtn" type="button">
+        <i class="bi bi-play-fill"></i> Analyze resume
+      </button>
+    </div>
+
+    <div id="errorBox" class="alert alert-danger mt-3 mb-0 d-none"></div>
+  </div>
+</div>
+
+<!-- ================= Loading overlay ================= -->
+<div id="loader" class="loader-overlay d-none">
+  <div class="spinner-border text-light" style="width: 3rem; height: 3rem;"></div>
+  <div class="mt-3 fs-5">Analyzing your resume...</div>
+  <div class="small opacity-75">The first analysis downloads the AI model (about 90 MB) and can take a few minutes</div>
+</div>
+
+<!-- ================= Results ================= -->
+<div id="results" class="d-none">
+  <div id="notice"></div>
+
+  <div class="row g-4 mb-4">
+    {{ ring_card("Overall Resume Score", "ringResume", "valResume", "subResume") }}
+    {{ ring_card("Job Compatibility", "ringMatch", "valMatch", "subMatch") }}
+    {{ ring_card("ATS Compatibility", "ringAts", "valAts", "subAts") }}
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <h5 class="mb-3">Skills</h5>
+          <div id="skillsNote"></div>
+          <div class="fw-semibold small mb-2 text-success">Matched skills <span id="matchedCount"></span></div>
+          <div id="matchedChips" class="mb-3"></div>
+          <div class="fw-semibold small mb-2 text-danger">Missing skills <span id="missingCount"></span></div>
+          <div id="missingChips" class="mb-1"></div>
+          <div class="small text-muted mb-3">Amber chips are missing, but you have a related skill.</div>
+          <div class="fw-semibold small mb-2 text-muted">Also on your resume (not requested)</div>
+          <div id="extraChips"></div>
+          <div id="keywordBox" class="mt-3"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <h5 class="mb-3">Score Breakdown</h5>
+          <div style="height: 300px; position: relative;"><canvas id="breakdownChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <h5 class="mb-3"><i class="bi bi-briefcase"></i> Experience Analysis</h5>
+          <div id="experienceBox"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <h5 class="mb-3"><i class="bi bi-mortarboard"></i> Education Analysis</h5>
+          <div id="educationBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card stat-card mb-4">
+    <div class="card-body">
+      <h5 class="mb-1"><i class="bi bi-robot"></i> ATS Checklist</h5>
+      <div class="small text-muted mb-3" id="atsSummary"></div>
+      <div id="atsChecks"></div>
+    </div>
+  </div>
+
+  <div class="card stat-card mb-5">
+    <div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-lightbulb"></i> Improvement Suggestions</h5>
+      <div id="suggestions"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/resume.js') }}"></script>
+{% endblock %}

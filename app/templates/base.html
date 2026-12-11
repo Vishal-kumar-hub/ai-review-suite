@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AI Review Suite{% endblock %}</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+  <!-- Apply saved theme immediately to avoid a white flash -->
+  <script>
+    document.documentElement.setAttribute("data-bs-theme", localStorage.getItem("theme") || "light");
+  </script>
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><i class="bi bi-cpu-fill"></i> AI Review Suite</div>
+    <nav class="nav flex-column">
+      <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+         href="{{ url_for('main.dashboard') }}"><i class="bi bi-house-door"></i> Home</a>
+      <a class="nav-link {% if request.endpoint == 'code_review.page' %}active{% endif %}"
+         href="{{ url_for('code_review.page') }}"><i class="bi bi-code-slash"></i> AI Code Review</a>
+      <a class="nav-link {% if request.endpoint == 'resume.page' %}active{% endif %}"
+         href="{{ url_for('resume.page') }}"><i class="bi bi-file-earmark-person"></i> Resume Analyzer</a>
+      <a class="nav-link {% if request.endpoint in ('history.page', 'history.detail') %}active{% endif %}"
+         href="{{ url_for('history.page') }}"><i class="bi bi-clock-history"></i> Analysis History</a>
+      <a class="nav-link {% if request.endpoint == 'history.reports' %}active{% endif %}"
+         href="{{ url_for('history.reports') }}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+      <a class="nav-link {% if request.endpoint == 'settings.page' %}active{% endif %}"
+         href="{{ url_for('settings.page') }}"><i class="bi bi-gear"></i> Settings</a>
+    </nav>
+  </aside>
+
+  <!-- Main area -->
+  <div class="main-area">
+    <header class="topbar">
+      <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <button class="btn btn-outline-secondary btn-sm" id="themeToggle" title="Toggle theme">
+          <i class="bi bi-moon-stars" id="themeIcon"></i>
+        </button>
+        <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ current_user.username }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+          <button class="btn btn-outline-danger btn-sm" type="submit">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% include "_flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% else %}
+<!-- Logged-out layout: centered content -->
+<div class="auth-wrapper">
+  <button class="btn btn-outline-secondary btn-sm theme-float" id="themeToggle">
+    <i class="bi bi-moon-stars" id="themeIcon"></i>
+  </button>
+  <div class="auth-card">
+    {% include "_flash.html" %}
+    {% block auth_content %}{% endblock %}
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

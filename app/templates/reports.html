@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import when, score_color, lang_label %}
+{% block title %}Reports - AI Review Suite{% endblock %}
+
+{% block content %}
+<h3 class="mb-1"><i class="bi bi-file-earmark-bar-graph text-primary"></i> Reports</h3>
+<p class="text-muted">Download a PDF report for any saved analysis. Older items and deletions are in
+  <a href="{{ url_for('history.page') }}">Analysis History</a>.</p>
+
+<div class="row g-4 mb-4">
+  {% for label, value in [('Code review reports', reviews|length), ('Resume reports', analyses|length),
+                          ('Best code score', best_code), ('Best job match', best_match)] %}
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card"><div class="card-body">
+      <div class="text-muted small">{{ label }}</div>
+      <div class="display-6 fw-bold">{{ value if value is not none else '–' }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card stat-card mb-5">
+  <div class="card-body">
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#repCode" type="button">Code Reviews</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#repResume" type="button">Resume Analyses</button></li>
+    </ul>
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="repCode">
+        {% if reviews %}
+        <div class="table-responsive"><table class="table align-middle mb-0">
+          <thead><tr><th>Date</th><th>Language</th><th>Quality score</th><th class="text-end">Report</th></tr></thead>
+          <tbody>
+          {% for r in reviews %}
+          <tr>
+            <td class="small">{{ when(r.created_at) }}</td>
+            <td>{{ lang_label(r.programming_language) }}</td>
+            <td><span class="badge" style="background-color: {{ score_color(r.quality_score or 0) }};">{{ r.quality_score or 0 }}</span></td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('history.pdf', kind='code', item_id=r.review_id) }}">
+                <i class="bi bi-download"></i> PDF</a>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody></table></div>
+        {% else %}
+        <p class="text-muted mb-0">No code reviews yet. <a href="{{ url_for('code_review.page') }}">Review some code</a> to create a report.</p>
+        {% endif %}
+      </div>
+
+      <div class="tab-pane fade" id="repResume">
+        {% if analyses %}
+        <div class="table-responsive"><table class="table align-middle mb-0">
+          <thead><tr><th>Date</th><th>Resume</th><th>Job match</th><th>ATS</th><th class="text-end">Report</th></tr></thead>
+          <tbody>
+          {% for a in analyses %}
+          <tr>
+            <td class="small">{{ when(a.created_at) }}</td>
+            <td class="text-truncate" style="max-width: 240px;">{{ a.resume_name }}</td>
+            <td><span class="badge" style="background-color: {{ score_color(a.match_score or 0, 75) }};">{{ a.match_score or 0 }}</span></td>
+            <td><span class="badge" style="background-color: {{ score_color(a.ats_score or 0, 75) }};">{{ a.ats_score or 0 }}</span></td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('history.pdf', kind='resume', item_id=a.analysis_id) }}">
+                <i class="bi bi-download"></i> PDF</a>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody></table></div>
+        {% else %}
+        <p class="text-muted mb-0">No resume analyses yet. <a href="{{ url_for('resume.page') }}">Analyze a resume</a> to create a report.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

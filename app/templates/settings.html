@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import when %}
+{% block title %}Settings - AI Review Suite{% endblock %}
+
+{% block content %}
+<h3 class="mb-4"><i class="bi bi-gear text-primary"></i> Settings</h3>
+
+<div class="row g-4 mb-4">
+  <!-- Profile -->
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-person-circle"></i> Profile</h5>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Username</dt><dd class="col-sm-8">{{ current_user.username }}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ current_user.email }}</dd>
+        <dt class="col-sm-4">Member since</dt><dd class="col-sm-8">{{ when(current_user.created_at) }}</dd>
+        <dt class="col-sm-4">Saved items</dt>
+        <dd class="col-sm-8 mb-0">{{ review_count }} code review(s), {{ resume_count }} resume analysis(es)</dd>
+      </dl>
+    </div></div>
+  </div>
+
+  <!-- Appearance -->
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-palette"></i> Appearance</h5>
+      <p class="text-muted small">Your choice is saved in this browser and applied on every page.</p>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="radio" name="theme" id="themeLight" value="light">
+        <label class="form-check-label" for="themeLight"><i class="bi bi-sun"></i> Light</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="theme" id="themeDark" value="dark">
+        <label class="form-check-label" for="themeDark"><i class="bi bi-moon-stars"></i> Dark</label>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Password -->
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-key"></i> Change password</h5>
+      <form method="post" action="{{ url_for('settings.change_password') }}">
+        <div class="mb-3">
+          <label class="form-label" for="current_password">Current password</label>
+          <input type="password" class="form-control" id="current_password" name="current_password"
+                 autocomplete="current-password" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="new_password">New password</label>
+          <input type="password" class="form-control" id="new_password" name="new_password"
+                 autocomplete="new-password" required>
+          <div class="form-text">At least 8 characters, with a letter and a number.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="confirm_password">Confirm new password</label>
+          <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                 autocomplete="new-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Update password</button>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Data -->
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-database"></i> Your data</h5>
+      <p class="text-muted small">Download a spreadsheet of all your saved analyses, or delete them.
+        Uploaded resume files are never stored. Only the analysis results are.</p>
+      <a class="btn btn-outline-primary mb-3" href="{{ url_for('settings.export_csv') }}">
+        <i class="bi bi-filetype-csv"></i> Export history (CSV)</a>
+      <hr>
+      <form method="post" action="{{ url_for('settings.clear_history') }}"
+            onsubmit="return confirm('Delete ALL saved code reviews and resume analyses? This cannot be undone.');">
+        <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Delete all my analyses</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+
+<!-- Danger zone -->
+<div class="card stat-card border border-danger mb-5">
+  <div class="card-body">
+    <h5 class="text-danger mb-2"><i class="bi bi-exclamation-triangle"></i> Delete account</h5>
+    <p class="small text-muted">This permanently deletes your account and every saved analysis. It cannot be undone.</p>
+    <form method="post" action="{{ url_for('settings.delete_account') }}" class="row g-2 align-items-end"
+          onsubmit="return confirm('Permanently delete your account and all data?');">
+      <div class="col-md-5">
+        <label class="form-label small mb-1" for="delete_password">Enter your password to confirm</label>
+        <input type="password" class="form-control" id="delete_password" name="password"
+               autocomplete="current-password" required>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-danger w-100" type="submit">Delete my account</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// applyTheme() comes from main.js
+document.querySelectorAll('input[name="theme"]').forEach((radio) => {
+  radio.checked = radio.value === (localStorage.getItem("theme") || "light");
+  radio.addEventListener("change", () => applyTheme(radio.value));
+});
+</script>
+{% endblock %}

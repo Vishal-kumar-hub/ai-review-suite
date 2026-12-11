@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_macros.html" import when, score_color %}
+{% block title %}Home - AI Review Suite{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h3 class="mb-0">Welcome back, {{ current_user.username }} &#128075;</h3>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('code_review.page') }}" class="btn btn-primary"><i class="bi bi-code-slash"></i> New code review</a>
+    <a href="{{ url_for('resume.page') }}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-person"></i> Analyze resume</a>
+  </div>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-4 mb-4">
+  {% for label, value, suffix in [
+      ('Code Reviews', stats.review_count, ''),
+      ('Resume Analyses', stats.resume_count, ''),
+      ('Avg. Code Quality', stats.avg_code, '/100'),
+      ('Avg. Job Match', stats.avg_match, '%'),
+      ('Avg. ATS Score', stats.avg_ats, '%')] %}
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="text-muted small">{{ label }}</div>
+        <div class="display-6 fw-bold">{{ value if value is not none else '–' }}<span class="fs-6 text-muted">{{ suffix if value is not none else '' }}</span></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if stats.review_count == 0 and stats.resume_count == 0 %}
+<div class="card stat-card">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-bar-chart-line display-4 text-primary"></i>
+    <h5 class="mt-3">No analyses yet</h5>
+    <p class="text-muted mb-0">Run a code review or analyze a resume and your charts will appear here.</p>
+  </div>
+</div>
+{% else %}
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <h5 class="mb-3">Score Trend <span class="text-muted fs-6">(latest 12 analyses)</span></h5>
+        <div style="height: 280px; position: relative;"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <h5 class="mb-3">Issues Found by Type</h5>
+        <div style="height: 280px; position: relative;">
+          <canvas id="typeChart"></canvas>
+          {% if not chart.types.values %}
+          <div class="position-absolute top-50 start-50 translate-middle text-muted text-center small">
+            No code reviews yet
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-5">
+  <div class="col-lg-6">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <h5 class="mb-3">Most Common Missing Skills</h5>
+        {% for skill, count in top_missing %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ skill }}</span>
+            <span class="text-muted">{{ count }} of {{ resume_total }} analyses</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-danger" style="width: {{ (count / resume_total * 100)|round|int }}%;"></div>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Analyze a resume to see which skills you are missing most often.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card stat-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Recent Activity</h5>
+          <a href="{{ url_for('history.page') }}" class="small text-decoration-none">View all</a>
+        </div>
+        {% for e in recent %}
+        <a href="{{ url_for('history.detail', kind=e.kind, item_id=e.id) }}"
+           class="d-flex align-items-center gap-3 py-2 text-decoration-none text-body border-bottom">
+          <span class="badge text-bg-{{ 'primary' if e.kind == 'code' else 'success' }}">{{ 'Code' if e.kind == 'code' else 'Resume' }}</span>
+          <div class="flex-grow-1 text-truncate">
+            <div class="text-truncate">{{ e.title }}</div>
+            <div class="small text-muted">{{ when(e.when) }}</div>
+          </div>
+          <span class="badge" style="background-color: {{ score_color(e.score or 0) }};">{{ e.score or 0 }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if stats.review_count or stats.resume_count %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const D = {{ chart|tojson }};
+
+new Chart(document.getElementById("trendChart"), {
+  type: "line",
+  data: {
+    labels: D.labels,
+    datasets: [
+      { label: "Code quality", data: D.code, borderColor: "#4f46e5", backgroundColor: "#4f46e5",
+        spanGaps: true, tension: 0.3, pointRadius: 4 },
+      { label: "Resume match", data: D.resume, borderColor: "#10b981", backgroundColor: "#10b981",
+        spanGaps: true, tension: 0.3, pointRadius: 4 },
+    ],
+  },
+  options: {
+    maintainAspectRatio: false,
+    scales: { y: { min: 0, max: 100 } },
+    plugins: { legend: { position: "bottom" } },
+  },
+});
+
+if (D.types.values.length) {
+  new Chart(document.getElementById("typeChart"), {
+    type: "doughnut",
+    data: {
+      labels: D.types.labels,
+      datasets: [{ data: D.types.values, borderWidth: 0,
+                   backgroundColor: ["#dc3545", "#f59e0b", "#4f46e5", "#0dcaf0", "#6c757d"] }],
+    },
+    options: { maintainAspectRatio: false, cutout: "60%", plugins: { legend: { position: "bottom" } } },
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

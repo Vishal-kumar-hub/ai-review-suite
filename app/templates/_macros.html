@@ -1,0 +1,37 @@
+{# Color for a score: green, amber or red. #}
+{% macro score_color(value, hi=80) -%}
+{{ '#198754' if value >= hi else '#f59e0b' if value >= 50 else '#dc3545' }}
+{%- endmacro %}
+
+{# Card with a circular score ring. #}
+{% macro ring(value, label, hi=80, sub='') %}
+<div class="card stat-card h-100">
+  <div class="card-body text-center">
+    <div class="text-muted small mb-3">{{ label }}</div>
+    <div class="score-ring mx-auto" style="--pct: {{ value }}; --ring-color: {{ score_color(value, hi) }};">
+      <div class="score-ring-inner">
+        <span class="display-6 fw-bold">{{ value }}</span>
+        <span class="text-muted small">/ 100</span>
+      </div>
+    </div>
+    <div class="mt-3 small text-muted">{{ sub }}</div>
+  </div>
+</div>
+{% endmacro %}
+
+{# A stored UTC time; main.js converts it to the viewer's local time. #}
+{% macro when(dt) -%}
+<time class="local-time" datetime="{{ dt|utc_iso }}">{{ dt.strftime('%d %b %Y, %H:%M') if dt else '-' }} UTC</time>
+{%- endmacro %}
+
+{% macro lang_label(code) -%}
+{{ {'python': 'Python', 'java': 'Java', 'c': 'C', 'javascript': 'JavaScript'}.get(code, code) }}
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set m = {'meets': ['success', 'Meets requirement'], 'exceeds': ['success', 'Exceeds requirement'],
+            'close': ['warning', 'Close'], 'below': ['danger', 'Below requirement'],
+            'info': ['secondary', 'No requirement stated'], 'unknown': ['secondary', 'Not detected']} %}
+{% set v = m.get(status, ['secondary', status]) -%}
+<span class="badge text-bg-{{ v[0] }}">{{ v[1] }}</span>
+{%- endmacro %}

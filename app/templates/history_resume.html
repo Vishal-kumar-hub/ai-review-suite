@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ring, score_color, when, status_badge %}
+{% block title %}Resume Analysis #{{ analysis.analysis_id }} - AI Review Suite{% endblock %}
+
+{% block content %}
+{% set skills = result.get('skills', {}) %}
+{% set matched = skills.get('matched', {}) %}
+{% set missing = skills.get('missing', {}) %}
+{% set extra = skills.get('extra', {}) %}
+{% set exp = result.get('experience', {}) %}
+{% set edu = result.get('education', {}) %}
+{% set related = {} %}
+{% for p in skills.get('similar', []) %}{% set _ = related.update({p.required: p.have}) %}{% endfor %}
+{% set icons = {'pass': 'bi-check-circle-fill text-success', 'partial': 'bi-exclamation-circle-fill text-warning', 'fail': 'bi-x-circle-fill text-danger'} %}
+{% set prio = {'high': 'danger', 'medium': 'warning', 'low': 'info'} %}
+
+<a href="{{ url_for('history.page') }}" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Back to history</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
+  <div>
+    <h3 class="mb-0">{{ analysis.resume_name }}</h3>
+    <div class="text-muted small">{{ when(analysis.created_at) }} &middot;
+      {{ 'Sentence Transformers' if result.get('engine') == 'sentence-transformers' else 'Keyword (TF-IDF) matching' }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary" href="{{ url_for('history.pdf', kind='resume', item_id=analysis.analysis_id) }}">
+      <i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+    <form method="post" action="{{ url_for('history.delete', kind='resume', item_id=analysis.analysis_id) }}"
+          onsubmit="return confirm('Delete this analysis permanently?');">
+      <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">{{ ring(result.get('resume_score', 0), 'Overall Resume Score', 75, result.get('label', '')) }}</div>
+  <div class="col-md-4">{{ ring(result.get('match_score', 0), 'Job Compatibility', 75, 'How well your resume fits this job') }}</div>
+  <div class="col-md-4">{{ ring(result.get('ats_score', 0), 'ATS Compatibility', 75, 'How easily an ATS can read your resume') }}</div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3">Skills</h5>
+      <div class="fw-semibold small mb-2 text-success">Matched skills</div>
+      <div class="mb-3">
+        {% for s in matched.get('technical', []) + matched.get('soft', []) %}<span class="skill-chip chip-match">{{ s }}</span>
+        {% else %}<span class="text-muted small">None</span>{% endfor %}
+      </div>
+      <div class="fw-semibold small mb-2 text-danger">Missing skills</div>
+      <div class="mb-1">
+        {% for s in missing.get('technical', []) %}
+          {% if s in related %}<span class="skill-chip chip-similar" title="You list {{ related[s] }}, which is related">{{ s }}</span>
+          {% else %}<span class="skill-chip chip-missing">{{ s }}</span>{% endif %}
+        {% endfor %}
+        {% for s in missing.get('soft', []) %}<span class="skill-chip chip-missing">{{ s }}</span>{% endfor %}
+        {% if not missing.get('technical') and not missing.get('soft') %}<span class="text-success small">Nothing missing.</span>{% endif %}
+      </div>
+      <div class="small text-muted mb-3">Amber chips are missing, but you have a related skill.</div>
+      <div class="fw-semibold small mb-2 text-muted">Also on your resume (not requested)</div>
+      {% for s in extra.get('technical', []) + extra.get('soft', []) %}<span class="skill-chip chip-extra">{{ s }}</span>
+      {% else %}<span class="text-muted small">None</span>{% endfor %}
+      {% if result.get('keywords_missing') %}
+      <div class="fw-semibold small mt-3 mb-2">Important job terms not found in your resume</div>
+      {% for k in result.keywords_missing %}<span class="skill-chip chip-extra">{{ k }}</span>{% endfor %}
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3">Score Breakdown</h5>
+      {% for name, v in result.get('components', {}).items() %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1"><span>{{ name }}</span><strong>{{ v }}</strong></div>
+        <div class="progress" style="height: 8px;">
+          <div class="progress-bar" style="width: {{ v }}%; background-color: {{ score_color(v, 75) }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-briefcase"></i> Experience Analysis</h5>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><span class="display-6 fw-bold">{{ exp.get('years_found', 0) }}</span> <span class="text-muted">years found</span></div>
+        {{ status_badge(exp.get('status', 'unknown')) }}
+      </div>
+      <p class="mb-2">{{ exp.get('message', '') }}</p>
+      <div class="small text-muted">Required: {{ (exp.years_required ~ '+ years') if exp.get('years_required') else 'Not stated' }}</div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <h5 class="mb-3"><i class="bi bi-mortarboard"></i> Education Analysis</h5>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fs-4 fw-bold">{{ edu.get('highest_degree') or 'Not detected' }}</div>
+        {{ status_badge(edu.get('status', 'unknown')) }}
+      </div>
+      <p class="mb-2">{{ edu.get('message', '') }}</p>
+      <div class="small text-muted">Required: {{ edu.get('required_degree') or 'Not stated' }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card stat-card mb-4"><div class="card-body">
+  <h5 class="mb-3"><i class="bi bi-robot"></i> ATS Checklist</h5>
+  {% for c in result.get('ats', {}).get('checks', []) %}
+  <div class="ats-row">
+    <div><i class="bi {{ icons.get(c.status, '') }} fs-5"></i></div>
+    <div class="flex-grow-1">
+      <div class="d-flex justify-content-between"><strong>{{ c.label }}</strong><span class="text-muted small">{{ c.points }} / {{ c.max }}</span></div>
+      {% if c.tip %}<div class="small text-muted">{{ c.tip }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div></div>
+
+<div class="card stat-card mb-4"><div class="card-body">
+  <h5 class="mb-3"><i class="bi bi-lightbulb"></i> Improvement Suggestions</h5>
+  {% for s in result.get('suggestions', []) %}
+  <div class="sugg-item sugg-{{ s.priority }}">
+    <span class="badge text-bg-{{ prio.get(s.priority, 'secondary') }} me-1">{{ s.priority }}</span>
+    <span class="badge text-bg-light border me-2">{{ s.category }}</span>{{ s.text }}
+  </div>
+  {% else %}
+  <p class="text-success mb-0">Your resume looks great for this job. No changes needed.</p>
+  {% endfor %}
+</div></div>
+
+<div class="card stat-card mb-5"><div class="card-body">
+  <a class="text-decoration-none" data-bs-toggle="collapse" href="#jdCollapse"><i class="bi bi-chevron-down"></i> Job description used</a>
+  <div class="collapse mt-3" id="jdCollapse"><pre class="small mb-0" style="white-space: pre-wrap;">{{ analysis.job_description }}</pre></div>
+</div></div>
+{% endblock %}
